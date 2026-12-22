@@ -12,18 +12,40 @@
         margin-top: 10px;
     }
 
-    .version-update-row > .ant-col {
+    .version-update-row,
+    .status-detail-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+    }
+
+    .version-update-row > .ant-col,
+    .status-detail-row > .ant-col {
         display: flex;
     }
 
-    .version-update-card {
+    .version-update-card,
+    .status-detail-card {
         flex: 1;
     }
 
-    .version-update-card .ant-card-body {
+    .version-update-card .ant-card-body,
+    .status-detail-card .ant-card-body {
         min-height: 72px;
         display: flex;
         align-items: center;
+    }
+
+    .status-detail-card .ant-card-body > .ant-row {
+        width: 100%;
+    }
+
+    .status-detail-row {
+        margin-top: 20px;
+    }
+
+    .status-detail-row-center {
+        justify-content: center;
     }
 </style>
 <body>
@@ -123,8 +145,10 @@
                             </a-space>
                         </a-card>
                     </a-col>
+                </a-row>
+                <a-row class="status-detail-row">
                     <a-col :sm="24" :md="12">
-                        <a-card hoverable>
+                        <a-card class="status-detail-card" hoverable>
                             运行时间:
                             <a-tag color="#87d068">[[ formatSecond(status.uptime) ]]</a-tag>
                             <a-tooltip>
@@ -136,12 +160,14 @@
                         </a-card>
                     </a-col>
                     <a-col :sm="24" :md="12">
-                        <a-card hoverable>
+                        <a-card class="status-detail-card" hoverable>
                             系统负载: [[ status.loads[0] ]] | [[ status.loads[1] ]] | [[ status.loads[2] ]]
                         </a-card>
                     </a-col>
+                </a-row>
+                <a-row class="status-detail-row">
                     <a-col :sm="24" :md="12">
-                        <a-card hoverable>
+                        <a-card class="status-detail-card" hoverable>
                             tcp / udp 连接数: [[ status.tcpCount ]] / [[ status.udpCount ]]
                             <a-tooltip>
                                 <template slot="title">
@@ -152,7 +178,7 @@
                         </a-card>
                     </a-col>
                     <a-col :sm="24" :md="12">
-                        <a-card hoverable>
+                        <a-card class="status-detail-card" hoverable>
                             <a-row>
                                 <a-col :span="12">
                                     <a-icon type="arrow-up"></a-icon>
@@ -177,8 +203,10 @@
                             </a-row>
                         </a-card>
                     </a-col>
+                </a-row>
+                <a-row class="status-detail-row status-detail-row-center">
                     <a-col :sm="24" :md="12">
-                        <a-card hoverable>
+                        <a-card class="status-detail-card" hoverable>
                             <a-row>
                                 <a-col :span="12">
                                     <a-icon type="cloud-upload"></a-icon>
