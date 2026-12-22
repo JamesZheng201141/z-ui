@@ -7,8 +7,8 @@
 - 维护仓库：<https://github.com/JamesZheng201141/z-ui>
 - 本地维护目录：`/Users/jameszheng/Desktop/ZHX/z-ui/z-ui`
 - 原始参考快照：`/Users/jameszheng/Desktop/ZHX/z-ui/x-ui-0.3.2`，只用于对照，不要直接修改。
-- 当前版本：`1.3.1`
-- 当前最新正式 Release：`v1.3.1`
+- 当前版本：`1.3.3`
+- 当前最新正式 Release：`v1.3.3`
 - 默认分支：`main`
 - 远端：`origin = https://github.com/JamesZheng201141/z-ui.git`
 
@@ -197,5 +197,6 @@ GH_CONFIG_DIR=/tmp/codex-z-ui-gh.0XkLSo/config \
 - `293be01`：v1.2.2 移除 TCP/UDP 卡片，保持两行对称。
 - 1.3：更新登录品牌与面板设置 GitHub 入口。
 - 1.3.1：将紫色 Z-UI 品牌标识移至侧边栏顶部。
+- 1.3.3：统一浏览器标签页标题，并启用紫色 z 图标。
 
-正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`、`v1.3.1`。临时部署标签已清理。
+正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`、`v1.3.1`、`v1.3.3`。临时部署标签已清理。
