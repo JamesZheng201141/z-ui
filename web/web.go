@@ -76,6 +76,18 @@ func (f *wrapAssetsFileInfo) ModTime() time.Time {
 	return startTime
 }
 
+func serveIcon(c *gin.Context, name, contentType string) {
+	data, err := assetsFS.ReadFile("assets/" + name)
+	if err != nil {
+		c.Status(http.StatusNotFound)
+		return
+	}
+	c.Header("Cache-Control", "no-cache, no-store, must-revalidate")
+	c.Header("Pragma", "no-cache")
+	c.Header("Expires", "0")
+	c.Data(http.StatusOK, contentType, data)
+}
+
 type Server struct {
 	httpServer *http.Server
 	listener   net.Listener
@@ -165,6 +177,19 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		return nil, err
 	}
 	assetsBasePath := basePath + "assets/"
+
+	engine.GET("/favicon.ico", func(c *gin.Context) {
+		serveIcon(c, "z-ui-favicon.ico", "image/vnd.microsoft.icon")
+	})
+	engine.GET("/favicon-32x32.png", func(c *gin.Context) {
+		serveIcon(c, "z-ui-favicon-32x32.png", "image/png")
+	})
+	engine.GET("/apple-touch-icon.png", func(c *gin.Context) {
+		serveIcon(c, "z-ui-favicon-180x180.png", "image/png")
+	})
+	engine.GET("/apple-touch-icon-precomposed.png", func(c *gin.Context) {
+		serveIcon(c, "z-ui-favicon-180x180.png", "image/png")
+	})
 
 	store := cookie.NewStore(secret)
 	engine.Use(sessions.Sessions("session", store))

@@ -7,8 +7,8 @@
 - 维护仓库：<https://github.com/JamesZheng201141/z-ui>
 - 本地维护目录：`/Users/jameszheng/Desktop/ZHX/z-ui/z-ui`
 - 原始参考快照：`/Users/jameszheng/Desktop/ZHX/z-ui/x-ui-0.3.2`，只用于对照，不要直接修改。
-- 当前版本：`1.3.4`
-- 当前最新正式 Release：`v1.3.4`
+- 当前版本：`1.3.5`
+- 当前最新正式 Release：`v1.3.5`
 - 默认分支：`main`
 - 远端：`origin = https://github.com/JamesZheng201141/z-ui.git`
 
@@ -199,5 +199,6 @@ GH_CONFIG_DIR=/tmp/codex-z-ui-gh.0XkLSo/config \
 - 1.3.1：将紫色 Z-UI 品牌标识移至侧边栏顶部。
 - 1.3.3：统一浏览器标签页标题，并启用紫色 z 图标。
 - 1.3.4：增加 ICO、PNG 和 Apple Touch 图标，修复浏览器标签图标不更新。
+- 1.3.5：补齐 Safari 标准图标路径，并禁止图标入口被长期缓存。
 
-正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`、`v1.3.1`、`v1.3.3`、`v1.3.4`。临时部署标签已清理。
+正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`、`v1.3.1`、`v1.3.3`、`v1.3.4`、`v1.3.5`。临时部署标签已清理。
