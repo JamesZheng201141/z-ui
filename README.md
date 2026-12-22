@@ -40,6 +40,14 @@ systemctl restart z-ui
 - Ubuntu 16+
 - Debian 8+
 
+# 独立更新
+z-ui 面板与 Xray Core 使用两条独立的更新链：
+
+- `z-ui update`：从 `JamesZheng201141/z-ui` 的 GitHub Releases 更新 z-ui 面板，不修改 X-ray 版本。
+- `z-ui xray`：从 `XTLS/Xray-core` 的 GitHub Releases 获取版本并切换 X-ray，不修改 z-ui 面板版本。
+
+直接执行 `z-ui` 进入管理菜单，也可以分别选择“更新 z-ui”或“切换 X-ray 版本”。
+
 # 常见问题
 ## 从 v2-ui 迁移
 首先在安装了 v2-ui 的服务器上安装最新版 z-ui，然后使用以下命令进行迁移，将迁移本机 v2-ui 的`所有 inbound 账号数据`至 z-ui，`面板设置和用户名密码不会迁移`

@@ -15,6 +15,8 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
+	"regexp"
 	"runtime"
 	"time"
 	"z-ui/logger"
@@ -66,6 +68,11 @@ type Status struct {
 
 type Release struct {
 	TagName string `json:"tag_name"`
+}
+
+type stagedFile struct {
+	tempPath   string
+	targetPath string
 }
 
 type ServerService struct {
@@ -176,6 +183,9 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("get xray versions failed: HTTP %d", resp.StatusCode)
+	}
 
 	defer resp.Body.Close()
 	buffer := bytes.NewBuffer(make([]byte, 8192))
@@ -197,7 +207,16 @@ func (s *ServerService) GetXrayVersions() ([]string, error) {
 	return versions, nil
 }
 
-func (s *ServerService) downloadXRay(version string) (string, error) {
+var versionPattern = regexp.MustCompile(`^v[0-9A-Za-z._-]+$`)
+
+func validateReleaseVersion(version string) error {
+	if !versionPattern.MatchString(version) {
+		return fmt.Errorf("invalid release version: %s", version)
+	}
+	return nil
+}
+
+func getXrayAssetName() (string, error) {
 	osName := runtime.GOOS
 	arch := runtime.GOARCH
 
@@ -211,51 +230,136 @@ func (s *ServerService) downloadXRay(version string) (string, error) {
 		arch = "64"
 	case "arm64":
 		arch = "arm64-v8a"
+	default:
+		return "", fmt.Errorf("unsupported Xray architecture: %s", runtime.GOARCH)
 	}
 
-	fileName := fmt.Sprintf("Xray-%s-%s.zip", osName, arch)
-	url := fmt.Sprintf("https://github.com/XTLS/Xray-core/releases/download/%s/%s", version, fileName)
-	resp, err := http.Get(url)
+	return fmt.Sprintf("Xray-%s-%s.zip", osName, arch), nil
+}
+
+func (s *ServerService) stageXrayUpdate(version string) ([]stagedFile, error) {
+	if err := validateReleaseVersion(version); err != nil {
+		return nil, err
+	}
+	assetName, err := getXrayAssetName()
 	if err != nil {
-		return "", err
+		return nil, err
+	}
+
+	archivePath := filepath.Join(os.TempDir(), fmt.Sprintf("z-ui-xray-%s.zip", version))
+	_ = os.Remove(archivePath)
+	archiveFile, err := os.Create(archivePath)
+	if err != nil {
+		return nil, err
+	}
+	defer os.Remove(archivePath)
+
+	url := fmt.Sprintf("https://github.com/XTLS/Xray-core/releases/download/%s/%s", version, assetName)
+	client := &http.Client{Timeout: 5 * time.Minute}
+	resp, err := client.Get(url)
+	if err != nil {
+		archiveFile.Close()
+		return nil, err
 	}
 	defer resp.Body.Close()
-
-	os.Remove(fileName)
-	file, err := os.Create(fileName)
-	if err != nil {
-		return "", err
+	if resp.StatusCode != http.StatusOK {
+		archiveFile.Close()
+		return nil, fmt.Errorf("download Xray %s failed: HTTP %d", version, resp.StatusCode)
 	}
-	defer file.Close()
-
-	_, err = io.Copy(file, resp.Body)
-	if err != nil {
-		return "", err
+	if _, err = io.Copy(archiveFile, resp.Body); err != nil {
+		archiveFile.Close()
+		return nil, err
+	}
+	if err = archiveFile.Close(); err != nil {
+		return nil, err
 	}
 
-	return fileName, nil
+	reader, err := zip.OpenReader(archivePath)
+	if err != nil {
+		return nil, err
+	}
+	defer reader.Close()
+
+	targets := []struct {
+		name   string
+		target string
+		mode   fs.FileMode
+	}{
+		{"xray", xray.GetBinaryPath(), 0755},
+		{"geosite.dat", xray.GetGeositePath(), 0644},
+		{"geoip.dat", xray.GetGeoipPath(), 0644},
+	}
+	filesByName := make(map[string]*zip.File, len(reader.File))
+	for _, file := range reader.File {
+		filesByName[file.Name] = file
+	}
+
+	staged := make([]stagedFile, 0, len(targets))
+	cleanup := func() {
+		for _, file := range staged {
+			_ = os.Remove(file.tempPath)
+		}
+	}
+	for _, target := range targets {
+		source := filesByName[target.name]
+		if source == nil {
+			cleanup()
+			return nil, fmt.Errorf("Xray archive is missing %s", target.name)
+		}
+		if err = os.MkdirAll(filepath.Dir(target.target), 0755); err != nil {
+			cleanup()
+			return nil, err
+		}
+		tempFile, err := os.CreateTemp(filepath.Dir(target.target), "."+filepath.Base(target.target)+".update-*")
+		if err != nil {
+			cleanup()
+			return nil, err
+		}
+		tempPath := tempFile.Name()
+		sourceReader, err := source.Open()
+		if err == nil {
+			_, err = io.Copy(tempFile, sourceReader)
+			sourceReader.Close()
+		}
+		closeErr := tempFile.Close()
+		if err == nil {
+			err = closeErr
+		}
+		if err == nil {
+			err = os.Chmod(tempPath, target.mode)
+		}
+		if err != nil {
+			_ = os.Remove(tempPath)
+			cleanup()
+			return nil, err
+		}
+		staged = append(staged, stagedFile{tempPath: tempPath, targetPath: target.target})
+	}
+	return staged, nil
+}
+
+func commitStagedFiles(files []stagedFile) error {
+	for i, file := range files {
+		if err := os.Rename(file.tempPath, file.targetPath); err != nil {
+			for _, remaining := range files[i:] {
+				_ = os.Remove(remaining.tempPath)
+			}
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *ServerService) InstallXray(version string) error {
+	staged, err := s.stageXrayUpdate(version)
+	if err != nil {
+		return err
+	}
+	return commitStagedFiles(staged)
 }
 
 func (s *ServerService) UpdateXray(version string) error {
-	zipFileName, err := s.downloadXRay(version)
-	if err != nil {
-		return err
-	}
-
-	zipFile, err := os.Open(zipFileName)
-	if err != nil {
-		return err
-	}
-	defer func() {
-		zipFile.Close()
-		os.Remove(zipFileName)
-	}()
-
-	stat, err := zipFile.Stat()
-	if err != nil {
-		return err
-	}
-	reader, err := zip.NewReader(zipFile, stat.Size())
+	staged, err := s.stageXrayUpdate(version)
 	if err != nil {
 		return err
 	}
@@ -268,34 +372,5 @@ func (s *ServerService) UpdateXray(version string) error {
 		}
 	}()
 
-	copyZipFile := func(zipName string, fileName string) error {
-		zipFile, err := reader.Open(zipName)
-		if err != nil {
-			return err
-		}
-		os.Remove(fileName)
-		file, err := os.OpenFile(fileName, os.O_CREATE|os.O_RDWR|os.O_TRUNC, fs.ModePerm)
-		if err != nil {
-			return err
-		}
-		defer file.Close()
-		_, err = io.Copy(file, zipFile)
-		return err
-	}
-
-	err = copyZipFile("xray", xray.GetBinaryPath())
-	if err != nil {
-		return err
-	}
-	err = copyZipFile("geosite.dat", xray.GetGeositePath())
-	if err != nil {
-		return err
-	}
-	err = copyZipFile("geoip.dat", xray.GetGeoipPath())
-	if err != nil {
-		return err
-	}
-
-	return nil
-
+	return commitStagedFiles(staged)
 }

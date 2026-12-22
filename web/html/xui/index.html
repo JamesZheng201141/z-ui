@@ -68,22 +68,48 @@
                 <a-row>
                     <a-col :sm="24" :md="12">
                         <a-card hoverable>
-                            z-ui 版本:
-                            <a-tag color="blue">{{ .cur_ver }}</a-tag>
+                            <div slot="title">
+                                <a-icon type="thunderbolt"></a-icon>
+                                X-ray 版本
+                            </div>
+                            <a-space wrap>
+                                <span>xray 状态:</span>
+                                <a-tag :color="status.xray.color">[[ status.xray.state ]]</a-tag>
+                                <a-tooltip v-if="status.xray.state === State.Error">
+                                    <template slot="title">
+                                        <p v-for="line in status.xray.errorMsg.split('\n')">[[ line ]]</p>
+                                    </template>
+                                    <a-icon type="question-circle" theme="filled"></a-icon>
+                                </a-tooltip>
+                                <a-tag color="green">[[ status.xray.version ]]</a-tag>
+                                <a-button size="small" type="primary" @click="openSelectV2rayVersion">切换 X-ray 版本</a-button>
+                            </a-space>
                         </a-card>
                     </a-col>
                     <a-col :sm="24" :md="12">
                         <a-card hoverable>
-                            xray 状态:
-                            <a-tag :color="status.xray.color">[[ status.xray.state ]]</a-tag>
-                            <a-tooltip v-if="status.xray.state === State.Error">
-                                <template slot="title">
-                                    <p v-for="line in status.xray.errorMsg.split('\n')">[[ line ]]</p>
+                            <div slot="title">
+                                <a-icon type="cloud-download"></a-icon>
+                                z-ui 更新
+                            </div>
+                            <a-space wrap>
+                                <span>当前版本:</span>
+                                <a-tag color="blue">[[ panelVersion ]]</a-tag>
+                                <template v-if="zuiUpdate.checked">
+                                    <span>GitHub 最新:</span>
+                                    <a-tag color="green">[[ zuiUpdate.latest ]]</a-tag>
+                                    <a-tag :color="zuiHasUpdate ? 'orange' : 'green'">
+                                        [[ zuiHasUpdate ? '发现新版本' : '已是最新' ]]
+                                    </a-tag>
                                 </template>
-                                <a-icon type="question-circle" theme="filled"></a-icon>
-                            </a-tooltip>
-                            <a-tag color="green" @click="openSelectV2rayVersion">[[ status.xray.version ]]</a-tag>
-                            <a-tag color="blue" @click="openSelectV2rayVersion">切换 Xray 版本</a-tag>
+                                <a-button size="small" :loading="zuiUpdate.loading"
+                                          @click="checkZuiUpdate">检查更新</a-button>
+                                <a-button v-if="zuiHasUpdate" size="small" type="primary"
+                                          :loading="zuiUpdate.updating" @click="updateZui">更新 z-ui</a-button>
+                            </a-space>
+                            <div style="color: #8c8c8c; margin-top: 10px">
+                                更新来源：JamesZheng201141/z-ui GitHub Releases，不影响 X-ray 版本
+                            </div>
                         </a-card>
                     </a-col>
                     <a-col :sm="24" :md="12">
@@ -283,6 +309,13 @@
             siderDrawer,
             status: new Status(),
             versionModal,
+            panelVersion: '{{ .cur_ver }}',
+            zuiUpdate: {
+                checked: false,
+                latest: "",
+                loading: false,
+                updating: false,
+            },
             spinning: false,
             loadingTip: '加载中',
         },
@@ -322,6 +355,54 @@
                         this.loading(false);
                     },
                 });
+            },
+            compareVersions(left, right) {
+                const normalize = version => String(version || '').replace(/^v/i, '').split(/[.+-]/).map(part => parseInt(part, 10) || 0);
+                const a = normalize(left);
+                const b = normalize(right);
+                const length = Math.max(a.length, b.length);
+                for (let i = 0; i < length; ++i) {
+                    const difference = (a[i] || 0) - (b[i] || 0);
+                    if (difference !== 0) {
+                        return difference;
+                    }
+                }
+                return 0;
+            },
+            async checkZuiUpdate() {
+                this.zuiUpdate.loading = true;
+                const msg = await HttpUtil.post('/server/getZuiVersion');
+                this.zuiUpdate.loading = false;
+                if (!msg.success) {
+                    return;
+                }
+                this.zuiUpdate.latest = msg.obj || "";
+                this.zuiUpdate.checked = true;
+            },
+            updateZui() {
+                this.$confirm({
+                    title: '更新 z-ui',
+                    content: `确定将 z-ui 更新至 ${this.zuiUpdate.latest} 吗？更新完成后面板会自动重启，X-ray 版本不会改变。`,
+                    okText: '更新',
+                    cancelText: '取消',
+                    onOk: async () => {
+                        this.zuiUpdate.updating = true;
+                        this.loading(true, '正在更新 z-ui，请不要刷新或关闭页面');
+                        const msg = await HttpUtil.post(`/server/updateZui/${encodeURIComponent(this.zuiUpdate.latest)}`);
+                        if (!msg.success) {
+                            this.zuiUpdate.updating = false;
+                            this.loading(false);
+                            return;
+                        }
+                        await PromiseUtil.sleep(7000);
+                        location.reload();
+                    },
+                });
+            },
+        },
+        computed: {
+            zuiHasUpdate() {
+                return this.zuiUpdate.checked && this.compareVersions(this.zuiUpdate.latest, this.panelVersion) > 0;
             },
         },
         async mounted() {

@@ -93,7 +93,7 @@ install() {
 }
 
 update() {
-    confirm "本功能会强制重装当前最新版，数据不会丢失，是否继续?" "n"
+    confirm "本功能会从 GitHub 更新 z-ui 面板，不会修改 X-ray 版本，是否继续?" "n"
     if [[ $? != 0 ]]; then
         echo -e "${red}已取消${plain}"
         if [[ $# == 0 ]]; then
@@ -101,10 +101,166 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/JamesZheng201141/z-ui/main/install.sh)
+
+    local arch
+    case "$(uname -m)" in
+        x86_64|amd64) arch="amd64" ;;
+        aarch64|arm64) arch="arm64" ;;
+        *)
+            echo -e "${red}不支持的架构: $(uname -m)${plain}"
+            return 1
+            ;;
+    esac
+
+    local latest_version
+    latest_version=$(curl -fsSL "https://api.github.com/repos/JamesZheng201141/z-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/' | head -1)
+    if [[ -z "${latest_version}" ]]; then
+        echo -e "${red}无法从 GitHub 获取 z-ui 最新版本${plain}"
+        return 1
+    fi
+
+    local temp_dir
+    temp_dir=$(mktemp -d)
+    if ! wget -q --show-progress -O "${temp_dir}/z-ui.tar.gz" "https://github.com/JamesZheng201141/z-ui/releases/download/${latest_version}/z-ui-linux-${arch}.tar.gz"; then
+        echo -e "${red}下载 z-ui ${latest_version} 失败${plain}"
+        rm -rf "${temp_dir}"
+        return 1
+    fi
+    if ! tar -xzf "${temp_dir}/z-ui.tar.gz" -C "${temp_dir}" z-ui/z-ui z-ui/z-ui.sh z-ui/z-ui.service; then
+        echo -e "${red}解压 z-ui ${latest_version} 失败${plain}"
+        rm -rf "${temp_dir}"
+        return 1
+    fi
+
+    systemctl stop z-ui
+    sleep 1
+    if ! install -m 755 "${temp_dir}/z-ui/z-ui" /usr/local/z-ui/z-ui ||
+        ! install -m 755 "${temp_dir}/z-ui/z-ui.sh" /usr/local/z-ui/z-ui.sh ||
+        ! install -m 755 "${temp_dir}/z-ui/z-ui.sh" /usr/bin/z-ui ||
+        ! install -m 644 "${temp_dir}/z-ui/z-ui.service" /etc/systemd/system/z-ui.service; then
+        echo -e "${red}替换 z-ui 文件失败，正在恢复启动旧版本${plain}"
+        rm -rf "${temp_dir}"
+        systemctl start z-ui
+        return 1
+    fi
+    rm -rf "${temp_dir}"
+
+    systemctl daemon-reload
+    systemctl enable z-ui >/dev/null 2>&1
+    systemctl start z-ui
+    sleep 2
+    check_status
     if [[ $? == 0 ]]; then
-        echo -e "${green}更新完成，已自动重启面板${plain}"
-        exit 0
+        echo -e "${green}z-ui ${latest_version} 更新成功，X-ray 版本未改变${plain}"
+    else
+        echo -e "${red}z-ui 文件已更新，但服务启动失败，请检查日志${plain}"
+    fi
+    if [[ $# == 0 ]]; then
+        before_show_menu
+    fi
+}
+
+set_xray_version() {
+    local arch
+    case "$(uname -m)" in
+        x86_64|amd64) arch="amd64" ;;
+        aarch64|arm64) arch="arm64" ;;
+        *)
+            echo -e "${red}不支持的架构: $(uname -m)${plain}"
+            return 1
+            ;;
+    esac
+
+    local xray_binary="/usr/local/z-ui/bin/xray-linux-${arch}"
+    echo ""
+    echo -e "当前 X-ray: ${green}$("${xray_binary}" -version 2>/dev/null | head -1)${plain}"
+    echo "正在从 XTLS/Xray-core GitHub Releases 获取版本列表..."
+
+    local releases=()
+    local tag
+    while IFS= read -r tag; do
+        releases+=("${tag}")
+    done < <(curl -fsSL "https://api.github.com/repos/XTLS/Xray-core/releases" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+
+    if [[ ${#releases[@]} == 0 ]]; then
+        echo -e "${red}无法从 GitHub 获取 X-ray 版本列表${plain}"
+        if [[ $# == 0 ]]; then
+            before_show_menu
+        fi
+        return 1
+    fi
+
+    local count=${#releases[@]}
+    if [[ ${count} -gt 15 ]]; then
+        count=15
+    fi
+    for ((i = 0; i < count; i++)); do
+        echo -e "  ${green}$((i + 1)).${plain} ${releases[i]}"
+    done
+
+    local selection version
+    read -r -p "请选择版本序号，或直接输入版本号 [0 取消]: " selection
+    if [[ -z "${selection}" || "${selection}" == "0" ]]; then
+        if [[ $# == 0 ]]; then
+            show_menu
+        fi
+        return 0
+    fi
+    if [[ "${selection}" =~ ^[0-9]+$ ]]; then
+        if [[ ${selection} -lt 1 || ${selection} -gt ${count} ]]; then
+            echo -e "${red}版本序号超出范围${plain}"
+            if [[ $# == 0 ]]; then
+                before_show_menu
+            fi
+            return 1
+        fi
+        version="${releases[$((selection - 1))]}"
+    else
+        version="${selection}"
+        if [[ "${version}" != v* ]]; then
+            version="v${version}"
+        fi
+    fi
+
+    if [[ ! "${version}" =~ ^v[0-9A-Za-z._-]+$ ]]; then
+        echo -e "${red}无效的 X-ray 版本号: ${version}${plain}"
+        if [[ $# == 0 ]]; then
+            before_show_menu
+        fi
+        return 1
+    fi
+
+    confirm "确定将 X-ray 切换至 ${version} 吗？更新期间面板会短暂停止" "n"
+    if [[ $? != 0 ]]; then
+        echo -e "${yellow}已取消${plain}"
+        if [[ $# == 0 ]]; then
+            show_menu
+        fi
+        return 0
+    fi
+
+    systemctl stop z-ui
+    sleep 1
+    if ! (cd /usr/local/z-ui && ./z-ui xray-install --version "${version}"); then
+        echo -e "${red}X-ray ${version} 安装失败，正在恢复启动原版本${plain}"
+        systemctl start z-ui
+        if [[ $# == 0 ]]; then
+            before_show_menu
+        fi
+        return 1
+    fi
+
+    systemctl start z-ui
+    sleep 2
+    check_status
+    if [[ $? == 0 ]]; then
+        echo -e "${green}X-ray ${version} 安装成功，z-ui 已恢复运行${plain}"
+        echo -e "当前 X-ray: ${green}$("${xray_binary}" -version 2>/dev/null | head -1)${plain}"
+    else
+        echo -e "${red}X-ray 已更新，但 z-ui 启动失败，请检查日志${plain}"
+    fi
+    if [[ $# == 0 ]]; then
+        before_show_menu
     fi
 }
 
@@ -423,21 +579,28 @@ show_usage() {
     echo "z-ui enable       - 设置 z-ui 开机自启"
     echo "z-ui disable      - 取消 z-ui 开机自启"
     echo "z-ui log          - 查看 z-ui 日志"
+    echo "z-ui update       - 从 GitHub 更新 z-ui，不修改 X-ray"
+    echo "z-ui xray         - 从 GitHub 切换 X-ray 版本"
     echo "z-ui v2-ui        - 迁移本机器的 v2-ui 账号数据至 z-ui"
-    echo "z-ui update       - 更新 z-ui 面板"
     echo "z-ui install      - 安装 z-ui 面板"
     echo "z-ui uninstall    - 卸载 z-ui 面板"
     echo "------------------------------------------"
 }
 
 show_menu() {
+    local zui_version
+    if [[ -x /usr/local/z-ui/z-ui ]]; then
+        zui_version=$(/usr/local/z-ui/z-ui -v 2>/dev/null)
+    fi
     echo -e "
-  ${green}z-ui 面板管理脚本${plain}
+  ${green}z-ui ${zui_version} 面板管理脚本${plain}
   ${green}0.${plain} 退出脚本
 ————————————————
   ${green}1.${plain} 安装 z-ui
-  ${green}2.${plain} 更新 z-ui
+  ${green}2.${plain} 更新 z-ui（GitHub）
   ${green}3.${plain} 卸载 z-ui
+————————————————
+ ${green}15.${plain} 切换 X-ray 版本（GitHub，独立更新）
 ————————————————
   ${green}4.${plain} 修改用户名密码
   ${green}5.${plain} 重置面板设置
@@ -455,7 +618,7 @@ show_menu() {
  ${green}14.${plain} 一键安装 bbr (最新内核)
  "
     show_status
-    echo && read -p "请输入选择 [0-14]: " num
+    echo && read -p "请输入选择 [0-15]: " num
 
     case "${num}" in
         0) exit 0
@@ -488,7 +651,9 @@ show_menu() {
         ;;
         14) install_bbr
         ;;
-        *) echo -e "${red}请输入正确的数字 [0-14]${plain}"
+        15) check_install && set_xray_version
+        ;;
+        *) echo -e "${red}请输入正确的数字 [0-15]${plain}"
         ;;
     esac
 }
@@ -513,6 +678,8 @@ if [[ $# > 0 ]]; then
         "v2-ui") check_install 0 && migrate_v2_ui 0
         ;;
         "update") check_install 0 && update 0
+        ;;
+        "xray") check_install 0 && set_xray_version 0
         ;;
         "install") check_uninstall 0 && install 0
         ;;

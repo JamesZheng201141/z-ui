@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	_ "unsafe"
 	"z-ui/config"
@@ -143,6 +144,10 @@ func main() {
 	settingCmd.StringVar(&username, "username", "", "set login username")
 	settingCmd.StringVar(&password, "password", "", "set login password")
 
+	xrayCmd := flag.NewFlagSet("xray-install", flag.ExitOnError)
+	var xrayVersion string
+	xrayCmd.StringVar(&xrayVersion, "version", "", "set Xray version")
+
 	oldUsage := flag.Usage
 	flag.Usage = func() {
 		oldUsage()
@@ -151,6 +156,7 @@ func main() {
 		fmt.Println("    run            run web panel")
 		fmt.Println("    v2-ui          migrate form v2-ui")
 		fmt.Println("    setting        set settings")
+		fmt.Println("    xray-install   install Xray version")
 	}
 
 	flag.Parse()
@@ -188,6 +194,31 @@ func main() {
 		} else {
 			updateSetting(port, username, password)
 		}
+	case "xray-install":
+		err := xrayCmd.Parse(os.Args[2:])
+		if err != nil {
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		if xrayVersion == "" {
+			fmt.Println("xray version can not be empty")
+			os.Exit(1)
+		}
+		executable, err := os.Executable()
+		if err != nil {
+			fmt.Println("get executable path failed:", err)
+			os.Exit(1)
+		}
+		if err = os.Chdir(filepath.Dir(executable)); err != nil {
+			fmt.Println("change working directory failed:", err)
+			os.Exit(1)
+		}
+		serverService := service.ServerService{}
+		if err = serverService.InstallXray(xrayVersion); err != nil {
+			fmt.Println("install Xray failed:", err)
+			os.Exit(1)
+		}
+		fmt.Printf("Xray %s installed\n", xrayVersion)
 	default:
 		fmt.Println("except 'run' or 'v2-ui' or 'setting' subcommands")
 		fmt.Println()

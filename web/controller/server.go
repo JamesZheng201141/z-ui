@@ -11,6 +11,7 @@ type ServerController struct {
 	BaseController
 
 	serverService service.ServerService
+	panelService  service.PanelService
 
 	lastStatus        *service.Status
 	lastGetStatusTime time.Time
@@ -35,6 +36,8 @@ func (a *ServerController) initRouter(g *gin.RouterGroup) {
 	g.POST("/status", a.status)
 	g.POST("/getXrayVersion", a.getXrayVersion)
 	g.POST("/installXray/:version", a.installXray)
+	g.POST("/getZuiVersion", a.getZuiVersion)
+	g.POST("/updateZui/:version", a.updateZui)
 }
 
 func (a *ServerController) refreshStatus() {
@@ -82,4 +85,19 @@ func (a *ServerController) installXray(c *gin.Context) {
 	version := c.Param("version")
 	err := a.serverService.UpdateXray(version)
 	jsonMsg(c, "安装 xray", err)
+}
+
+func (a *ServerController) getZuiVersion(c *gin.Context) {
+	version, err := a.panelService.GetLatestVersion()
+	if err != nil {
+		jsonMsg(c, "检查 z-ui 更新", err)
+		return
+	}
+	jsonObj(c, version, nil)
+}
+
+func (a *ServerController) updateZui(c *gin.Context) {
+	version := c.Param("version")
+	err := a.panelService.UpdatePanel(version)
+	jsonMsg(c, "更新 z-ui", err)
 }
