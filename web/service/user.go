@@ -24,6 +24,20 @@ func (s *UserService) GetFirstUser() (*model.User, error) {
 	return user, nil
 }
 
+func (s *UserService) GetUser(id int) (*model.User, error) {
+	db := database.GetDB()
+
+	user := &model.User{}
+	err := db.Model(model.User{}).
+		Where("id = ?", id).
+		First(user).
+		Error
+	if err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
 func (s *UserService) CheckUser(username string, password string) *model.User {
 	db := database.GetDB()
 
@@ -45,8 +59,10 @@ func (s *UserService) UpdateUser(id int, username string, password string) error
 	db := database.GetDB()
 	return db.Model(model.User{}).
 		Where("id = ?", id).
-		Update("username", username).
-		Update("password", password).
+		Updates(map[string]interface{}{
+			"username": username,
+			"password": password,
+		}).
 		Error
 }
 

@@ -3,6 +3,7 @@ package controller
 import (
 	"errors"
 	"github.com/gin-gonic/gin"
+	"strings"
 	"time"
 	"z-ui/web/entity"
 	"z-ui/web/service"
@@ -64,22 +65,33 @@ func (a *SettingController) updateUser(c *gin.Context) {
 		jsonMsg(c, "修改用户", err)
 		return
 	}
-	user := session.GetLoginUser(c)
+	loginUser := session.GetLoginUser(c)
+	user, err := a.userService.GetUser(loginUser.Id)
+	if err != nil {
+		jsonMsg(c, "修改用户", err)
+		return
+	}
 	if user.Username != form.OldUsername || user.Password != form.OldPassword {
 		jsonMsg(c, "修改用户", errors.New("原用户名或原密码错误"))
 		return
 	}
-	if form.NewUsername == "" || form.NewPassword == "" {
+	newUsername := strings.TrimSpace(form.NewUsername)
+	if newUsername == "" || form.NewPassword == "" {
 		jsonMsg(c, "修改用户", errors.New("新用户名和新密码不能为空"))
 		return
 	}
-	err = a.userService.UpdateUser(user.Id, form.NewUsername, form.NewPassword)
-	if err == nil {
-		user.Username = form.NewUsername
-		user.Password = form.NewPassword
-		session.SetLoginUser(c, user)
+	err = a.userService.UpdateUser(user.Id, newUsername, form.NewPassword)
+	if err != nil {
+		jsonMsg(c, "修改用户", err)
+		return
 	}
-	jsonMsg(c, "修改用户", err)
+	user.Username = newUsername
+	user.Password = form.NewPassword
+	if err = session.SetLoginUser(c, user); err != nil {
+		jsonMsg(c, "修改用户", err)
+		return
+	}
+	jsonMsg(c, "修改用户", nil)
 }
 
 func (a *SettingController) restartPanel(c *gin.Context) {

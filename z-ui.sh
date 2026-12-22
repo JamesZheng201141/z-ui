@@ -134,15 +134,41 @@ uninstall() {
 }
 
 reset_user() {
-    confirm "确定要将用户名和密码重置为 admin 吗" "n"
-    if [[ $? != 0 ]]; then
-        if [[ $# == 0 ]]; then
-            show_menu
+    local new_username new_password confirm_password
+
+    while [[ -z "${new_username}" ]]; do
+        read -r -p "请输入新用户名: " new_username
+        new_username="${new_username#"${new_username%%[![:space:]]*}"}"
+        new_username="${new_username%"${new_username##*[![:space:]]}"}"
+        if [[ -z "${new_username}" ]]; then
+            echo -e "${red}用户名不能为空${plain}"
         fi
-        return 0
+    done
+
+    while true; do
+        read -r -s -p "请输入新密码（输入不会回显）: " new_password
+        echo ""
+        if [[ -z "${new_password}" ]]; then
+            echo -e "${red}密码不能为空${plain}"
+            continue
+        fi
+        read -r -s -p "请再次输入新密码: " confirm_password
+        echo ""
+        if [[ "${new_password}" == "${confirm_password}" ]]; then
+            break
+        fi
+        echo -e "${red}两次输入的密码不一致，请重新输入${plain}"
+    done
+
+    if ! /usr/local/z-ui/z-ui setting -username "${new_username}" -password "${new_password}"; then
+        echo -e "${red}修改用户名和密码失败${plain}"
+        if [[ $# == 0 ]]; then
+            before_show_menu
+        fi
+        return 1
     fi
-    /usr/local/z-ui/z-ui setting -username admin -password admin
-    echo -e "用户名和密码已重置为 ${green}admin${plain}，现在请重启面板"
+
+    echo -e "用户名已修改为 ${green}${new_username}${plain}，密码已更新"
     confirm_restart
 }
 
@@ -413,7 +439,7 @@ show_menu() {
   ${green}2.${plain} 更新 z-ui
   ${green}3.${plain} 卸载 z-ui
 ————————————————
-  ${green}4.${plain} 重置用户名密码
+  ${green}4.${plain} 修改用户名密码
   ${green}5.${plain} 重置面板设置
   ${green}6.${plain} 设置面板端口
 ————————————————
