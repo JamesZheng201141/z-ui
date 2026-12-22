@@ -44,9 +44,6 @@
         margin-top: 20px;
     }
 
-    .status-detail-row-center {
-        justify-content: center;
-    }
 </style>
 <body>
 <a-layout id="app" v-cloak>
@@ -169,17 +166,6 @@
                 <a-row class="status-detail-row">
                     <a-col :sm="24" :md="12">
                         <a-card class="status-detail-card" hoverable>
-                            tcp / udp 连接数: [[ status.tcpCount ]] / [[ status.udpCount ]]
-                            <a-tooltip>
-                                <template slot="title">
-                                    所有网卡的总连接数
-                                </template>
-                                <a-icon type="question-circle" theme="filled"></a-icon>
-                            </a-tooltip>
-                        </a-card>
-                    </a-col>
-                    <a-col :sm="24" :md="12">
-                        <a-card class="status-detail-card" hoverable>
                             <a-row>
                                 <a-col :span="12">
                                     <a-icon type="arrow-up"></a-icon>
@@ -204,8 +190,6 @@
                             </a-row>
                         </a-card>
                     </a-col>
-                </a-row>
-                <a-row class="status-detail-row status-detail-row-center">
                     <a-col :sm="24" :md="12">
                         <a-card class="status-detail-card" hoverable>
                             <a-row>
