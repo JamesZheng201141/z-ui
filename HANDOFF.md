@@ -7,8 +7,8 @@
 - 维护仓库：<https://github.com/JamesZheng201141/z-ui>
 - 本地维护目录：`/Users/jameszheng/Desktop/ZHX/z-ui/z-ui`
 - 原始参考快照：`/Users/jameszheng/Desktop/ZHX/z-ui/x-ui-0.3.2`，只用于对照，不要直接修改。
-- 当前版本：`1.2.2`
-- 当前最新正式 Release：`v1.2.2`
+- 当前版本：`1.3`
+- 当前最新正式 Release：`v1.3`
 - 默认分支：`main`
 - 远端：`origin = https://github.com/JamesZheng201141/z-ui.git`
 
@@ -195,5 +195,6 @@ GH_CONFIG_DIR=/tmp/codex-z-ui-gh.0XkLSo/config \
 - `1cf24c1`：v1.1 下方统计卡片对齐。
 - `795de82`：v1.2 修复多行 Vue transition 并最终对齐。
 - `293be01`：v1.2.2 移除 TCP/UDP 卡片，保持两行对称。
+- 1.3：更新品牌标识、系统状态标题与面板设置 GitHub 入口。
 
-正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`。临时部署标签已清理。
+正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`。临时部署标签已清理。

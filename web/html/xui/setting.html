@@ -23,6 +23,34 @@
     .ant-tabs-top-bar {
         background: white;
     }
+
+    .setting-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+    }
+
+    .github-entry {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 7px 15px;
+        border: 1px solid #d9d9d9;
+        border-radius: 4px;
+        background: #fff;
+        color: rgba(0, 0, 0, 0.65);
+        line-height: 1.5;
+        transition: color 0.2s, border-color 0.2s;
+    }
+
+    .github-entry:hover,
+    .github-entry:focus {
+        border-color: #722ed1;
+        color: #722ed1;
+    }
 </style>
 <body>
 <a-layout id="app" v-cloak>
@@ -31,10 +59,17 @@
         <a-layout-content>
             <a-spin :spinning="spinning" :delay="500" tip="loading">
                 <a-space direction="vertical">
-                    <a-space direction="horizontal">
-                        <a-button type="primary" :disabled="saveBtnDisable" @click="updateAllSetting">保存配置</a-button>
-                        <a-button type="danger" :disabled="!saveBtnDisable" @click="restartPanel">重启面板</a-button>
-                    </a-space>
+                    <div class="setting-toolbar">
+                        <a-space direction="horizontal">
+                            <a-button type="primary" :disabled="saveBtnDisable" @click="updateAllSetting">保存配置</a-button>
+                            <a-button type="danger" :disabled="!saveBtnDisable" @click="restartPanel">重启面板</a-button>
+                        </a-space>
+                        <a class="github-entry" href="https://github.com/JamesZheng201141/z-ui/"
+                           target="_blank" rel="noopener noreferrer">
+                            <a-icon type="github"></a-icon>
+                            <span>GitHub · z-ui</span>
+                        </a>
+                    </div>
                     <a-tabs default-active-key="1">
                         <a-tab-pane key="1" tab="面板配置">
                             <a-list item-layout="horizontal" style="background: white">

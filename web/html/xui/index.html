@@ -44,6 +44,16 @@
         margin-top: 20px;
     }
 
+    .status-brand {
+        margin: 0 0 18px;
+        color: #722ed1;
+        font-size: 28px;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: 0.04em;
+        text-align: center;
+    }
+
 </style>
 <body>
 <a-layout id="app" v-cloak>
@@ -51,6 +61,7 @@
     <a-layout id="content-layout">
         <a-layout-content>
             <a-spin :spinning="spinning" :delay="200" :tip="loadingTip"/>
+            <h1 class="status-brand">Z-UI</h1>
             <transition name="list" appear>
                 <a-row>
                     <a-card hoverable>

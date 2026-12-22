@@ -9,8 +9,13 @@
 
     h1 {
         text-align: center;
-        color: #fff;
         margin: 20px 0 50px 0;
+    }
+
+    .brand-title {
+        color: #722ed1;
+        font-weight: 700;
+        letter-spacing: 0.04em;
     }
 
     .ant-btn, .ant-input {
@@ -33,7 +38,7 @@
         <a-layout-content>
             <a-row type="flex" justify="center">
                 <a-col :xs="22" :sm="20" :md="16" :lg="12" :xl="8">
-                    <h1>{{ .title }}</h1>
+                    <h1 class="brand-title">Z-UI</h1>
                 </a-col>
             </a-row>
             <a-row type="flex" justify="center">
