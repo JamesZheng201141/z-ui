@@ -100,7 +100,7 @@
             <transition name="list" appear>
                 <div>
                 <a-row class="version-update-row">
-                    <a-col :sm="24" :md="12">
+                    <a-col :xs="24" :sm="24" :md="12">
                         <a-card class="version-update-card" hoverable>
                             <div slot="title">
                                 <a-icon type="thunderbolt"></a-icon>
@@ -120,7 +120,7 @@
                             </a-space>
                         </a-card>
                     </a-col>
-                    <a-col :sm="24" :md="12">
+                    <a-col :xs="24" :sm="24" :md="12">
                         <a-card class="version-update-card" hoverable>
                             <div slot="title">
                                 <a-icon type="cloud-download"></a-icon>
@@ -145,7 +145,7 @@
                     </a-col>
                 </a-row>
                 <a-row class="status-detail-row">
-                    <a-col :sm="24" :md="12">
+                    <a-col :xs="24" :sm="24" :md="12">
                         <a-card class="status-detail-card" hoverable>
                             运行时间:
                             <a-tag color="#87d068">[[ formatSecond(status.uptime) ]]</a-tag>
@@ -157,14 +157,14 @@
                             </a-tooltip>
                         </a-card>
                     </a-col>
-                    <a-col :sm="24" :md="12">
+                    <a-col :xs="24" :sm="24" :md="12">
                         <a-card class="status-detail-card" hoverable>
                             系统负载: [[ status.loads[0] ]] | [[ status.loads[1] ]] | [[ status.loads[2] ]]
                         </a-card>
                     </a-col>
                 </a-row>
                 <a-row class="status-detail-row">
-                    <a-col :sm="24" :md="12">
+                    <a-col :xs="24" :sm="24" :md="12">
                         <a-card class="status-detail-card" hoverable>
                             <a-row>
                                 <a-col :span="12">
@@ -190,7 +190,7 @@
                             </a-row>
                         </a-card>
                     </a-col>
-                    <a-col :sm="24" :md="12">
+                    <a-col :xs="24" :sm="24" :md="12">
                         <a-card class="status-detail-card" hoverable>
                             <a-row>
                                 <a-col :span="12">
