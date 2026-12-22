@@ -11,6 +11,20 @@
     .ant-col-sm-24 {
         margin-top: 10px;
     }
+
+    .version-update-row > .ant-col {
+        display: flex;
+    }
+
+    .version-update-card {
+        flex: 1;
+    }
+
+    .version-update-card .ant-card-body {
+        min-height: 72px;
+        display: flex;
+        align-items: center;
+    }
 </style>
 <body>
 <a-layout id="app" v-cloak>
@@ -65,9 +79,9 @@
                 </a-row>
             </transition>
             <transition name="list" appear>
-                <a-row>
+                <a-row class="version-update-row">
                     <a-col :sm="24" :md="12">
-                        <a-card hoverable>
+                        <a-card class="version-update-card" hoverable>
                             <div slot="title">
                                 <a-icon type="thunderbolt"></a-icon>
                                 X-ray 版本
@@ -87,7 +101,7 @@
                         </a-card>
                     </a-col>
                     <a-col :sm="24" :md="12">
-                        <a-card hoverable>
+                        <a-card class="version-update-card" hoverable>
                             <div slot="title">
                                 <a-icon type="cloud-download"></a-icon>
                                 z-ui 更新
@@ -107,9 +121,6 @@
                                 <a-button v-if="zuiHasUpdate" size="small" type="primary"
                                           :loading="zuiUpdate.updating" @click="updateZui">更新 z-ui</a-button>
                             </a-space>
-                            <div style="color: #8c8c8c; margin-top: 10px">
-                                更新来源：JamesZheng201141/z-ui GitHub Releases，不影响 X-ray 版本
-                            </div>
                         </a-card>
                     </a-col>
                     <a-col :sm="24" :md="12">
