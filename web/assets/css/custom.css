@@ -18,6 +18,27 @@
     cursor: auto;
 }
 
+.sider-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 72px;
+    padding: 0 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    color: #b37feb;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    pointer-events: none;
+    user-select: none;
+}
+
+.sider-brand-light {
+    border-bottom-color: #f0f0f0;
+    color: #722ed1;
+}
+
 .ant-card+.ant-card {
     margin-top: 20px;
 }
