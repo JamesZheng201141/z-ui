@@ -1,0 +1,9 @@
+.idea
+tmp
+bin/xray-darwin-arm64
+bin/config.json
+dist/
+z-ui-*.tar.gz
+/z-ui
+/release.sh
+.sync*
