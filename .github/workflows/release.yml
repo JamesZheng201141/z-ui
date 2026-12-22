@@ -1,0 +1,90 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build linux-${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            cc: gcc
+            cross_packages: libc6-dev
+          - arch: arm64
+            cc: aarch64-linux-gnu-gcc
+            cross_packages: gcc-aarch64-linux-gnu
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache: true
+
+      - name: Install C compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ${{ matrix.cross_packages }}
+
+      - name: Build z-ui
+        env:
+          CGO_ENABLED: "1"
+          GOOS: linux
+          GOARCH: ${{ matrix.arch }}
+          CC: ${{ matrix.cc }}
+        run: |
+          mkdir -p dist
+          go build -trimpath -tags netgo \
+            -ldflags "-s -w -linkmode external -extldflags '-static'" \
+            -o dist/z-ui .
+
+      - name: Package release
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          staging="package/z-ui"
+          mkdir -p "${staging}/bin"
+          cp dist/z-ui "${staging}/z-ui"
+          cp "bin/xray-linux-${ARCH}" "${staging}/bin/"
+          cp bin/geoip.dat bin/geosite.dat "${staging}/bin/"
+          cp z-ui.sh z-ui.service "${staging}/"
+          chmod +x "${staging}/z-ui" "${staging}/bin/xray-linux-${ARCH}" "${staging}/z-ui.sh"
+          tar -C package -czf "dist/z-ui-linux-${ARCH}.tar.gz" z-ui
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: z-ui-linux-${{ matrix.arch }}
+          path: dist/z-ui-linux-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: z-ui-linux-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.tar.gz
+          generate_release_notes: true

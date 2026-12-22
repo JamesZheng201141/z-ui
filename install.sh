@@ -79,71 +79,71 @@ install_base() {
     fi
 }
 
-install_x-ui() {
-    systemctl stop x-ui
+install_z-ui() {
+    systemctl stop z-ui
     cd /usr/local/
 
     if  [ $# == 0 ] ;then
-        last_version=$(curl -Ls "https://api.github.com/repos/vaxilu/x-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
+        last_version=$(curl -Ls "https://api.github.com/repos/JamesZheng201141/z-ui/releases/latest" | grep '"tag_name":' | sed -E 's/.*"([^"]+)".*/\1/')
         if [[ ! -n "$last_version" ]]; then
-            echo -e "${red}检测 x-ui 版本失败，可能是超出 Github API 限制，请稍后再试，或手动指定 x-ui 版本安装${plain}"
+            echo -e "${red}检测 z-ui 版本失败，可能是超出 Github API 限制，请稍后再试，或手动指定 z-ui 版本安装${plain}"
             exit 1
         fi
-        echo -e "检测到 x-ui 最新版本：${last_version}，开始安装"
-        wget -N --no-check-certificate -O /usr/local/x-ui-linux-${arch}.tar.gz https://github.com/vaxilu/x-ui/releases/download/${last_version}/x-ui-linux-${arch}.tar.gz
+        echo -e "检测到 z-ui 最新版本：${last_version}，开始安装"
+        wget -N --no-check-certificate -O /usr/local/z-ui-linux-${arch}.tar.gz https://github.com/JamesZheng201141/z-ui/releases/download/${last_version}/z-ui-linux-${arch}.tar.gz
         if [[ $? -ne 0 ]]; then
-            echo -e "${red}下载 x-ui 失败，请确保你的服务器能够下载 Github 的文件${plain}"
+            echo -e "${red}下载 z-ui 失败，请确保你的服务器能够下载 Github 的文件${plain}"
             exit 1
         fi
     else
         last_version=$1
-        url="https://github.com/vaxilu/x-ui/releases/download/${last_version}/x-ui-linux-${arch}.tar.gz"
-        echo -e "开始安装 x-ui v$1"
-        wget -N --no-check-certificate -O /usr/local/x-ui-linux-${arch}.tar.gz ${url}
+        url="https://github.com/JamesZheng201141/z-ui/releases/download/${last_version}/z-ui-linux-${arch}.tar.gz"
+        echo -e "开始安装 z-ui v$1"
+        wget -N --no-check-certificate -O /usr/local/z-ui-linux-${arch}.tar.gz ${url}
         if [[ $? -ne 0 ]]; then
-            echo -e "${red}下载 x-ui v$1 失败，请确保此版本存在${plain}"
+            echo -e "${red}下载 z-ui v$1 失败，请确保此版本存在${plain}"
             exit 1
         fi
     fi
 
-    if [[ -e /usr/local/x-ui/ ]]; then
-        rm /usr/local/x-ui/ -rf
+    if [[ -e /usr/local/z-ui/ ]]; then
+        rm /usr/local/z-ui/ -rf
     fi
 
-    tar zxvf x-ui-linux-${arch}.tar.gz
-    rm x-ui-linux-${arch}.tar.gz -f
-    cd x-ui
-    chmod +x x-ui bin/xray-linux-${arch} x-ui.sh
-    cp -f x-ui.service /etc/systemd/system/
-    cp -f x-ui.sh /usr/bin/x-ui
+    tar zxvf z-ui-linux-${arch}.tar.gz
+    rm z-ui-linux-${arch}.tar.gz -f
+    cd z-ui
+    chmod +x z-ui bin/xray-linux-${arch} z-ui.sh
+    cp -f z-ui.service /etc/systemd/system/
+    cp -f z-ui.sh /usr/bin/z-ui
     systemctl daemon-reload
-    systemctl enable x-ui
-    systemctl start x-ui
-    echo -e "${green}x-ui v${last_version}${plain} 安装完成，面板已启动，"
+    systemctl enable z-ui
+    systemctl start z-ui
+    echo -e "${green}z-ui v${last_version}${plain} 安装完成，面板已启动，"
     echo -e ""
     echo -e "如果是全新安装，默认网页端口为 ${green}54321${plain}，用户名和密码默认都是 ${green}admin${plain}"
     echo -e "请自行确保此端口没有被其他程序占用，${yellow}并且确保 54321 端口已放行${plain}"
-#    echo -e "若想将 54321 修改为其它端口，输入 x-ui 命令进行修改，同样也要确保你修改的端口也是放行的"
+#    echo -e "若想将 54321 修改为其它端口，输入 z-ui 命令进行修改，同样也要确保你修改的端口也是放行的"
     echo -e ""
     echo -e "如果是更新面板，则按你之前的方式访问面板"
     echo -e ""
-    echo -e "x-ui 管理脚本使用方法: "
+    echo -e "z-ui 管理脚本使用方法: "
     echo -e "----------------------------------------------"
-    echo -e "x-ui              - 显示管理菜单 (功能更多)"
-    echo -e "x-ui start        - 启动 x-ui 面板"
-    echo -e "x-ui stop         - 停止 x-ui 面板"
-    echo -e "x-ui restart      - 重启 x-ui 面板"
-    echo -e "x-ui status       - 查看 x-ui 状态"
-    echo -e "x-ui enable       - 设置 x-ui 开机自启"
-    echo -e "x-ui disable      - 取消 x-ui 开机自启"
-    echo -e "x-ui log          - 查看 x-ui 日志"
-    echo -e "x-ui v2-ui        - 迁移本机器的 v2-ui 账号数据至 x-ui"
-    echo -e "x-ui update       - 更新 x-ui 面板"
-    echo -e "x-ui install      - 安装 x-ui 面板"
-    echo -e "x-ui uninstall    - 卸载 x-ui 面板"
+    echo -e "z-ui              - 显示管理菜单 (功能更多)"
+    echo -e "z-ui start        - 启动 z-ui 面板"
+    echo -e "z-ui stop         - 停止 z-ui 面板"
+    echo -e "z-ui restart      - 重启 z-ui 面板"
+    echo -e "z-ui status       - 查看 z-ui 状态"
+    echo -e "z-ui enable       - 设置 z-ui 开机自启"
+    echo -e "z-ui disable      - 取消 z-ui 开机自启"
+    echo -e "z-ui log          - 查看 z-ui 日志"
+    echo -e "z-ui v2-ui        - 迁移本机器的 v2-ui 账号数据至 z-ui"
+    echo -e "z-ui update       - 更新 z-ui 面板"
+    echo -e "z-ui install      - 安装 z-ui 面板"
+    echo -e "z-ui uninstall    - 卸载 z-ui 面板"
     echo -e "----------------------------------------------"
 }
 
 echo -e "${green}开始安装${plain}"
 install_base
-install_x-ui $1
+install_z-ui $1
