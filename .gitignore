@@ -7,3 +7,4 @@ z-ui-*.tar.gz
 /z-ui
 /release.sh
 .sync*
+HANDOFF.local.md
