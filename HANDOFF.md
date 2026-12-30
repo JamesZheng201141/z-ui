@@ -4,7 +4,7 @@
 
 ## 0. 快速接手
 
-- 当前正式版本为 `1.3.6`，对应标签 `v1.3.6`；下一步功能修改应从当前 `main` 继续。
+- 当前正式版本为 `1.3.7`，对应标签 `v1.3.7`；下一步功能修改应从当前 `main` 继续。
 - 新会话先完整阅读本文件，再阅读本机 `HANDOFF.local.md`；后者记录当前服务器入口和部署状态，且不会上传 GitHub。
 - 前端源码内嵌在 Go 二进制中，修改 `web/` 下的模板、CSS 或 JS 后必须测试、发布新版本并更新服务器，不能只在本地改文件。
 - z-ui 与 Xray 的两条更新链必须继续保持独立；修改 z-ui 时不得覆盖 Xray。
@@ -15,8 +15,8 @@
 - 维护仓库：<https://github.com/JamesZheng201141/z-ui>
 - 本地维护目录：`/Users/jameszheng/Desktop/ZHX/z-ui/z-ui`
 - 原始参考快照：`/Users/jameszheng/Desktop/ZHX/z-ui/x-ui-0.3.2`，只用于对照，不要直接修改。
-- 当前版本：`1.3.6`
-- 当前最新正式 Release：`v1.3.6`
+- 当前版本：`1.3.7`
+- 当前最新正式 Release：`v1.3.7`
 - 默认分支：`main`
 - 远端：`origin = https://github.com/JamesZheng201141/z-ui.git`
 
@@ -85,6 +85,12 @@ z-ui          # 交互菜单；2 更新 z-ui，15 切换 X-ray 版本
 - z-ui 更新：`web/service/panel.go`、`web/controller/server.go` 的 `/server/getZuiVersion` 和 `/server/updateZui/:version`。
 - Xray 更新：`web/service/server.go`、`web/controller/server.go` 的 `/server/getXrayVersion` 和 `/server/installXray/:version`。
 - 终端 Xray 文件安装 CLI：`z-ui xray-install --version <tag>`。
+
+### 终端管理菜单
+
+- `z-ui` 交互菜单按数字顺序展示 `0` 到 `15`，不要再把功能项插入其他编号之间。
+- 功能编号保持兼容：`2` 更新 z-ui，`15` 独立切换 Xray 版本。
+- 菜单末尾依次为 `14` 一键安装 bbr、`15` 切换 Xray 版本。
 
 ### 系统状态页布局
 
@@ -183,7 +189,7 @@ git push origin vx.y.z
 
 发布前核对：
 
-- `config/version` 与标签版本一致，例如 `1.3.6` 对应 `v1.3.6`。
+- `config/version` 与标签版本一致，例如 `1.3.7` 对应 `v1.3.7`。
 - `README.md` 标题为 `# z-ui x.y.z`。
 - 本文件顶部的当前版本、Release、版本历史和正式标签列表同步更新。
 - 不把 `HANDOFF.local.md`、服务器地址、账号密码、Cookie 或 token 提交到公开仓库。
@@ -246,5 +252,6 @@ GH_CONFIG_DIR=/tmp/codex-z-ui-gh.0XkLSo/config \
 - `3f245ba`：v1.3.4，增加 ICO、PNG 和 Apple Touch 图标。
 - `9d83c85`：v1.3.5，补齐 Safari 标准图标路径，并禁止图标入口被长期缓存。
 - `e8035e9`：v1.3.6，修复移动端下方六个状态卡片排布；PC 布局和顶部四个仪表不变。
+- `5aaf1e5`：v1.3.7，将终端管理菜单调整为按 `0` 到 `15` 的顺序展示。
 
-正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`、`v1.3.1`、`v1.3.3`、`v1.3.4`、`v1.3.5`、`v1.3.6`。临时部署标签已清理。
+正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`、`v1.3.1`、`v1.3.3`、`v1.3.4`、`v1.3.5`、`v1.3.6`、`v1.3.7`。临时部署标签已清理。
