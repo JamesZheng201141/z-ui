@@ -2,6 +2,14 @@
 
 本文供新会话或新的维护者快速接手。服务器地址、端口等环境信息不写入公开仓库，见本机被 Git 忽略的 `HANDOFF.local.md`。
 
+## 0. 快速接手
+
+- 当前正式版本为 `1.3.6`，对应标签 `v1.3.6`；下一步功能修改应从当前 `main` 继续。
+- 新会话先完整阅读本文件，再阅读本机 `HANDOFF.local.md`；后者记录当前服务器入口和部署状态，且不会上传 GitHub。
+- 前端源码内嵌在 Go 二进制中，修改 `web/` 下的模板、CSS 或 JS 后必须测试、发布新版本并更新服务器，不能只在本地改文件。
+- z-ui 与 Xray 的两条更新链必须继续保持独立；修改 z-ui 时不得覆盖 Xray。
+- 只改文档时只提交并推送 `main`；改代码后需要发布新版本时，必须同时升级 `config/version`、`README.md` 和交接文档中的当前版本。
+
 ## 1. 仓库与目录
 
 - 维护仓库：<https://github.com/JamesZheng201141/z-ui>
@@ -35,6 +43,21 @@ bash <(curl -Ls https://raw.githubusercontent.com/JamesZheng201141/z-ui/main/ins
 - `web/service/user.go`、`web/controller/setting.go` 有对应测试，修改这部分后必须跑 Go 测试。
 - 密码仍按旧项目的明文方式存储，以保证旧数据库和 CLI 行为兼容；不要未经迁移直接改哈希方案。
 
+### 品牌、页面入口与浏览器图标
+
+- 登录页顶部使用紫色 `Z-UI`，登录按钮仍为“登录”，不要改动登录接口和提交逻辑。
+- 桌面侧边栏及移动端抽屉侧边栏最上方均显示紫色 `Z-UI`，位于“系统状态”之上；它是不可点击的纯文本。
+- 侧边栏原“其他”分组已移除，其中唯一的 GitHub 入口移至“面板设置”右上角。
+- 面板所有页面共用 `web/html/common/head.html`，浏览器标签标题固定为小写 `z-ui`，不再随页面切换。
+- 紫色 `z` 图标源文件为 `web/assets/z-ui-favicon.svg`；同时保留 ICO、32×32 PNG、180×180 Apple Touch PNG，兼容不同浏览器。
+- `web/web.go` 提供 Safari 默认查找的标准入口：
+  - `/favicon.ico`
+  - `/favicon-32x32.png`
+  - `/apple-touch-icon.png`
+  - `/apple-touch-icon-precomposed.png`
+- 图标入口使用禁止缓存响应头；普通静态资源仍使用长缓存。相关路由测试位于 `web/web_test.go`。
+- Safari 会单独持久保存站点图标，普通刷新、清网页资源缓存、无痕窗口甚至重启 Safari 都可能继续显示旧图标。已验证全新站点来源会正确显示紫色 `z`；旧来源必须一次性移除 Safari 中该站点的网站数据/图标缓存才能刷新。不要把这误判为图标文件未生效。
+
 ### 两条独立更新链
 
 z-ui 与 Xray 必须保持独立：
@@ -65,9 +88,14 @@ z-ui          # 交互菜单；2 更新 z-ui，15 切换 X-ray 版本
 
 ### 系统状态页布局
 
-- 顶部版本区固定为等高、等宽的两张卡片：X-ray 版本、z-ui 更新。
-- 下方第一行：运行时间、系统负载。
-- 下方第二行：实时网络速度、累计网络流量。
+- PC 端（`md`，768px 及以上）保持原有布局：
+  - 顶部四个仪表横向排列：CPU、内存、swap、硬盘。
+  - X-ray 版本与 z-ui 更新并排、等高、等宽。
+  - 运行时间与系统负载并排；实时速度与累计流量并排。
+- 移动端（768px 以下）：
+  - 顶部 CPU、内存、swap、硬盘四个仪表保持原样，不改其排列。
+  - X-ray 版本、z-ui 更新、运行时间、系统负载、实时网络速度、累计网络流量六个卡片各占一整行。
+- 移动端整行规则由 `<a-col :xs="24" :sm="24" :md="12">` 实现；顶部仪表不要随意改成整行，用户已明确要求保持原样。
 - TCP/UDP 连接数卡片已按要求从页面移除，但后端采集字段仍保留。
 - Vue 2 `<transition>` 只能有一个根元素。状态卡片整体已包在单个 `<div>` 中，后续不要把多行直接塞进同一个 `<transition>`。
 
@@ -78,6 +106,13 @@ z-ui          # 交互菜单；2 更新 z-ui，15 切换 X-ray 版本
 - `install.sh`：首次安装或完整重装。
 - `config/version`：面板内置版本号。
 - `web/html/xui/index.html`：系统状态页、两个更新板块、布局和更新按钮。
+- `web/html/login.html`：登录页紫色 `Z-UI` 品牌标题。
+- `web/html/xui/common_sider.html`：桌面与移动端侧边栏品牌、导航项。
+- `web/html/xui/setting.html`：账号设置、面板设置和 GitHub 入口。
+- `web/html/common/head.html`：全站标签标题与 favicon 引用。
+- `web/assets/z-ui-favicon.svg`、`z-ui-favicon.ico`、`z-ui-favicon-32x32.png`、`z-ui-favicon-180x180.png`：紫色 `z` 图标源文件和兼容格式。
+- `web/web.go`：静态资源嵌入、Safari 标准图标路由和禁止缓存响应头。
+- `web/web_test.go`：图标路由、Content-Type 和缓存响应头测试。
 - `web/service/panel.go`：z-ui GitHub 版本检查与面板自更新。
 - `web/service/server.go`：Xray GitHub 版本检查与文件更新。
 - `web/service/user.go`、`web/controller/setting.go`：用户名密码修改。
@@ -101,6 +136,7 @@ GOTOOLCHAIN=local GOPATH=/tmp/codex-z-ui-go.VtAfr5/gopath \
 bash -n z-ui.sh
 bash -n install.sh
 git diff --check
+xmllint --noout web/assets/z-ui-favicon.svg
 node -e 'const fs=require("fs");const h=fs.readFileSync("web/html/xui/index.html","utf8");const s=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)];new Function(s.at(-1)[1]);console.log("index-js-ok")'
 ```
 
@@ -128,6 +164,8 @@ git push origin main
 3. 运行测试。
 4. 提交并推送 `main`。
 5. 创建并推送新的版本标签。
+6. 等待两个架构和 Release 任务全部成功。
+7. 在服务器网页检查更新并点击更新，确认版本、Xray 和页面布局。
 
 ```bash
 git add -A
@@ -142,6 +180,13 @@ git push origin vx.y.z
 - 在 Linux amd64 和 arm64 上编译静态二进制；
 - 打包 `z-ui-linux-amd64.tar.gz` 和 `z-ui-linux-arm64.tar.gz`；
 - 创建或更新对应 GitHub Release。
+
+发布前核对：
+
+- `config/version` 与标签版本一致，例如 `1.3.6` 对应 `v1.3.6`。
+- `README.md` 标题为 `# z-ui x.y.z`。
+- 本文件顶部的当前版本、Release、版本历史和正式标签列表同步更新。
+- 不把 `HANDOFF.local.md`、服务器地址、账号密码、Cookie 或 token 提交到公开仓库。
 
 查看进度：
 
@@ -195,11 +240,11 @@ GH_CONFIG_DIR=/tmp/codex-z-ui-gh.0XkLSo/config \
 - `1cf24c1`：v1.1 下方统计卡片对齐。
 - `795de82`：v1.2 修复多行 Vue transition 并最终对齐。
 - `293be01`：v1.2.2 移除 TCP/UDP 卡片，保持两行对称。
-- 1.3：更新登录品牌与面板设置 GitHub 入口。
-- 1.3.1：将紫色 Z-UI 品牌标识移至侧边栏顶部。
-- 1.3.3：统一浏览器标签页标题，并启用紫色 z 图标。
-- 1.3.4：增加 ICO、PNG 和 Apple Touch 图标，修复浏览器标签图标不更新。
-- 1.3.5：补齐 Safari 标准图标路径，并禁止图标入口被长期缓存。
-- 1.3.6：修复移动端系统状态卡片排布，PC 布局保持不变。
+- `e69919d`：v1.3，更新登录品牌与面板设置 GitHub 入口。
+- `6ab1963`：v1.3.1，将紫色 Z-UI 品牌标识移至侧边栏顶部。
+- `6cdebe7`：v1.3.3，统一浏览器标签页标题，并启用紫色 z 图标。
+- `3f245ba`：v1.3.4，增加 ICO、PNG 和 Apple Touch 图标。
+- `9d83c85`：v1.3.5，补齐 Safari 标准图标路径，并禁止图标入口被长期缓存。
+- `e8035e9`：v1.3.6，修复移动端下方六个状态卡片排布；PC 布局和顶部四个仪表不变。
 
 正式标签当前为 `v1.0`、`v1.1`、`v1.2`、`v1.2.2`、`v1.3`、`v1.3.1`、`v1.3.3`、`v1.3.4`、`v1.3.5`、`v1.3.6`。临时部署标签已清理。
