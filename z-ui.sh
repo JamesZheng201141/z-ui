@@ -600,8 +600,6 @@ show_menu() {
   ${green}2.${plain} 更新 z-ui（GitHub）
   ${green}3.${plain} 卸载 z-ui
 ————————————————
- ${green}15.${plain} 切换 X-ray 版本（GitHub，独立更新）
-————————————————
   ${green}4.${plain} 修改用户名密码
   ${green}5.${plain} 重置面板设置
   ${green}6.${plain} 设置面板端口
@@ -616,6 +614,7 @@ show_menu() {
  ${green}13.${plain} 取消 z-ui 开机自启
 ————————————————
  ${green}14.${plain} 一键安装 bbr (最新内核)
+ ${green}15.${plain} 切换 X-ray 版本（GitHub，独立更新）
  "
     show_status
     echo && read -p "请输入选择 [0-15]: " num
